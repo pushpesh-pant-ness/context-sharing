@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handoff Service on Azure</title>
+<meta name="claude:search" content="A deployment architecture diagram for a shared-context Handoff Service hosted in an Azure tenant. It shows AI tools on laptops and in vendor clouds reaching the service through Front Door and an OAuth proxy, the MCP server and scheduled jobs, and where data is stored in PostgreSQL, Key Vault, backups and Log Analytics. Reads like a cloud reference architecture with a data-store table.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Libre+Caslon+Text:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e4eaeb);--mut:light-dark(#56616b,#94a4a9);
+--teal:light-dark(#0b5d63,#5cbcc2);--tint:light-dark(#e6f0f0,#11292c);--rule:light-dark(#d9dee2,#2a3b40);
+--card:light-dark(#f6f8f9,#121c1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,4.4vw,46px)}
+h2{font-size:clamp(24px,2.6vw,32px)}
+p{margin:0}
+a{color:var(--teal)}
+code{font:13px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:16px}
+.lead{font-size:18px;max-width:72ch}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+figure{margin:0;border:1px solid var(--rule);border-radius:12px;padding:12px}
+.svgwrap{overflow-x:auto}
+svg{display:block;width:100%;min-width:760px;height:auto;color:var(--ink)}
+.z{fill:var(--card);stroke:var(--rule);stroke-width:1.2}
+.vnet{fill:none;stroke:var(--mut);stroke-width:1.2;stroke-dasharray:6 5}
+.b{fill:var(--bg);stroke:var(--mut);stroke-width:1.2}
+.k{fill:var(--tint);stroke:var(--teal);stroke-width:2.2}
+.dn{fill:none;stroke:var(--mut);stroke-width:1.2;stroke-dasharray:4 4}
+.e{fill:none;stroke:var(--mut);stroke-width:1.4}
+.ed{fill:none;stroke:var(--mut);stroke-width:1.4;stroke-dasharray:5 4}
+.ek{fill:none;stroke:var(--teal);stroke-width:2}
+text{font-family:Inter,system-ui,sans-serif;fill:currentColor}
+.zl{font-size:13px;font-weight:600;fill:var(--mut)}
+.nm{font-size:14px;font-weight:600}
+.sb{font-size:12px;fill:var(--mut)}
+.tb{font:12px ui-monospace,Consolas,monospace}
+.tk{font:600 12px ui-monospace,Consolas,monospace;fill:var(--teal)}
+.el{font-size:11.5px;fill:var(--mut)}
+figcaption{font-size:14px;color:var(--mut);margin-top:10px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+.notes{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.notes div{border:1px solid var(--rule);border-radius:10px;padding:14px;display:grid;gap:4px;align-content:start}
+.notes b{font-size:15px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band" style="padding-bottom:16px">
+  <div class="wrap">
+    <p class="mut small">Proposed deployment · hosting decision (ADR-0013) still open · not built yet</p>
+    <h1>Handoff Service on Azure</h1>
+    <p class="lead">Everything the service keeps lives in one PostgreSQL database inside Ness's Azure tenant, on a private network. AI tools reach it only through Front Door, with a token from the OAuth proxy; code and documents stay where they are and are only linked.</p>
+  </div>
+</header>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <figure>
+      <div class="svgwrap">
+      <svg viewBox="0 0 1200 800" role="img" aria-label="AI tools reach the Handoff MCP server through Azure Front Door; the server and scheduled jobs store all data in a private PostgreSQL database, with secrets in Key Vault and logs in Log Analytics">
+        <defs>
+          <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+          <marker id="at" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--teal)"/></marker>
+        </defs>
+
+        <!-- zones -->
+        <rect class="z" x="20" y="40" width="230" height="440" rx="12"/>
+        <text class="zl" x="36" y="64">Users' side</text>
+        <rect class="z" x="450" y="40" width="520" height="730" rx="12"/>
+        <text class="zl" x="466" y="64">Ness Azure tenant</text>
+        <rect class="vnet" x="465" y="145" width="490" height="610" rx="10"/>
+        <text class="zl" x="940" y="747" text-anchor="end">Private VNet · no public database access</text>
+        <rect class="z" x="990" y="40" width="195" height="730" rx="12"/>
+        <text class="zl" x="1006" y="64">Outside Ness</text>
+
+        <!-- users' side -->
+        <text class="el" x="36" y="84">On each laptop</text>
+        <rect class="b" x="35" y="92" width="200" height="54" rx="8"/><text class="nm" x="49" y="114">Claude Code</text><text class="sb" x="49" y="133">token · Stop hook</text>
+        <rect class="b" x="35" y="156" width="200" height="54" rx="8"/><text class="nm" x="49" y="178">Cursor</text><text class="sb" x="49" y="197">token held by the client</text>
+        <rect class="b" x="35" y="220" width="200" height="54" rx="8"/><text class="nm" x="49" y="242">git hooks</text><text class="sb" x="49" y="261">publish on commit, push</text>
+        <text class="el" x="36" y="304">In AI vendor clouds</text>
+        <rect class="b" x="35" y="312" width="200" height="54" rx="8"/><text class="nm" x="49" y="334">ChatGPT Business</text><text class="sb" x="49" y="353">calls MCP from OpenAI</text>
+        <rect class="dn" x="35" y="384" width="200" height="78" rx="8"/><text class="nm" x="49" y="406">Model providers</text><text class="sb" x="49" y="425">keep chat history under</text><text class="sb" x="49" y="442">their own retention rules</text>
+
+        <!-- bus to front door -->
+        <path class="e" d="M235 119H262M235 183H262M235 247H262M235 339H262M262 119V339"/>
+        <path class="e" d="M262 240H288" marker-end="url(#a)"/>
+        <text class="el" x="268" y="372">HTTPS + bearer token</text>
+
+        <!-- front door -->
+        <rect class="b" x="290" y="150" width="130" height="180" rx="8"/>
+        <text class="nm" x="304" y="174">Azure Front</text><text class="nm" x="304" y="192">Door</text>
+        <text class="sb" x="304" y="214">WAF · TLS</text><text class="sb" x="304" y="232">public endpoint</text>
+        <text class="sb" x="304" y="262">/authorize</text><text class="sb" x="304" y="280">/token</text><text class="sb" x="304" y="298">/mcp</text>
+
+        <!-- apps -->
+        <rect class="b" x="480" y="175" width="200" height="70" rx="8"/><text class="nm" x="494" y="197">OAuth proxy</text><text class="sb" x="494" y="216">Container App</text><text class="sb" x="494" y="234">approved AI clients only</text>
+        <rect class="b" x="720" y="175" width="220" height="150" rx="8"/><text class="nm" x="734" y="197">Handoff MCP server</text><text class="sb" x="734" y="215">Container Apps · 2+ replicas</text>
+        <text class="sb" x="734" y="241">Work Item resolution</text><text class="sb" x="734" y="259">Access decision</text><text class="sb" x="734" y="277">Content guard</text><text class="sb" x="734" y="295">Summary view</text><text class="sb" x="734" y="313">Streamable HTTP at /mcp</text>
+        <rect class="b" x="480" y="300" width="200" height="80" rx="8"/><text class="nm" x="494" y="322">Azure Key Vault</text><text class="sb" x="494" y="341">token signing keys</text><text class="sb" x="494" y="359">client and tracker secrets</text>
+        <rect class="b" x="720" y="345" width="220" height="100" rx="8"/><text class="nm" x="734" y="367">Scheduled jobs</text><text class="sb" x="734" y="385">Container Apps Jobs</text><text class="sb" x="734" y="403">auto-publish · draft expiry</text><text class="sb" x="734" y="421">Purge delete · retention</text><text class="sb" x="734" y="439">Entra group sync, nightly</text>
+
+        <!-- postgres -->
+        <rect class="k" x="480" y="475" width="460" height="165" rx="10"/>
+        <text class="nm" x="496" y="499" style="font-size:15px">Azure Database for PostgreSQL</text>
+        <text class="sb" x="496" y="518">Flexible Server · private endpoint · zone-redundant HA</text>
+        <text class="tb" x="496" y="543">projects</text><text class="tb" x="496" y="558">project_groups</text><text class="tb" x="496" y="573">project_members</text><text class="tb" x="496" y="588">approved_clients</text><text class="tb" x="496" y="603">project_sources</text><text class="tb" x="496" y="618">guard_terms</text>
+        <text class="tb" x="646" y="543">work_items</text><text class="tb" x="646" y="558">aliases</text><text class="tb" x="646" y="573">sessions</text><text class="tb" x="646" y="588">contributor_state</text><text class="tb" x="646" y="603">retention_rules</text><text class="tb" x="646" y="618">trackers</text>
+        <text class="tk" x="796" y="543">entries</text><text class="tb" x="796" y="558">redactions</text><text class="tb" x="796" y="573">audit_events</text><text class="tb" x="796" y="588">users</text><text class="tb" x="796" y="603">oauth_clients</text>
+        <text class="sb" x="496" y="634">content immutable (trigger + grants) · jsonb · pgvector later</text>
+
+        <!-- backups and logs -->
+        <rect class="b" x="480" y="665" width="200" height="72" rx="8"/><text class="nm" x="494" y="687">Geo-redundant backups</text><text class="sb" x="494" y="706">point-in-time restore</text><text class="sb" x="494" y="724">kept no longer than Purge</text>
+        <rect class="b" x="720" y="665" width="220" height="72" rx="8"/><text class="nm" x="734" y="687">Log Analytics, Sentinel</text><text class="sb" x="734" y="706">audit copy, app logs</text><text class="sb" x="734" y="724">alert on every Purge</text>
+
+        <!-- outside -->
+        <rect class="b" x="1005" y="90" width="170" height="75" rx="8"/><text class="nm" x="1019" y="112">Microsoft Entra ID</text><text class="sb" x="1019" y="131">OIDC sign-in</text><text class="sb" x="1019" y="149">groups, synced nightly</text>
+        <rect class="b" x="1005" y="215" width="170" height="75" rx="8"/><text class="nm" x="1019" y="237">Jira / Azure DevOps</text><text class="sb" x="1019" y="256">ticket key and status</text><text class="sb" x="1019" y="274">read through their API</text>
+        <rect class="dn" x="1005" y="535" width="170" height="75" rx="8"/><text class="nm" x="1019" y="557">Artifacts</text><text class="sb" x="1019" y="576">GitHub, SharePoint</text><text class="sb" x="1019" y="594">linked, never copied</text>
+
+        <!-- edges -->
+        <path class="e" d="M420 210H478" marker-end="url(#a)"/><text class="el" x="425" y="203">token</text>
+        <path class="e" d="M420 270H718" marker-end="url(#a)"/><text class="el" x="425" y="263">/mcp</text>
+        <path class="e" d="M580 175V120H1003" marker-end="url(#a)"/><text class="el" x="760" y="113">OIDC sign-in redirect</text>
+        <path class="e" d="M720 305H682" marker-end="url(#a)"/><text class="el" x="684" y="298">keys</text>
+        <path class="ek" d="M720 318H705V473" marker-end="url(#at)"/><text class="el" x="699" y="465" text-anchor="end">SQL over private endpoint</text>
+        <path class="ek" d="M830 445V473" marker-end="url(#at)"/><text class="el" x="838" y="463">scheduled SQL</text>
+        <path class="e" d="M940 250H1003" marker-end="url(#a)"/><text class="el" x="945" y="243">tickets</text>
+        <path class="ed" d="M940 572H1003" marker-end="url(#a)"/><text class="el" x="945" y="565">links</text>
+        <path class="e" d="M580 640V663" marker-end="url(#a)"/><text class="el" x="588" y="656">PITR</text>
+        <path class="e" d="M830 640V663" marker-end="url(#a)"/><text class="el" x="838" y="656">diagnostics</text>
+      </svg>
+      </div>
+      <figcaption>All Handoff data sits in one private PostgreSQL database; the only public entry is Front Door. Claude Code, Cursor and git hooks call the service from the laptop; ChatGPT calls it from OpenAI's cloud, which is why the endpoint must be public behind a WAF rather than VPN-only.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" style="background:var(--card)">
+  <div class="wrap">
+    <h2>What lives where</h2>
+    <div class="tbl"><table class="stack">
+      <thead><tr><th>Data</th><th>Store</th><th>Kept for</th></tr></thead>
+      <tbody>
+        <tr><td>Projects, members, linked Entra groups, approved AI tools, repo and tracker sources, guard terms</td><td>PostgreSQL: <code>projects</code>, <code>project_groups</code>, <code>project_members</code>, <code>approved_clients</code>, <code>project_sources</code>, <code>guard_terms</code></td><td>Life of the Project; group-based members re-synced from Entra nightly</td></tr>
+        <tr><td>Work Items, Aliases, chat bindings, linked trackers</td><td>PostgreSQL: <code>work_items</code>, <code>aliases</code>, <code>sessions</code>, <code>trackers</code></td><td>Sessions end with the token; Work Items and sessions follow Project retention (<code>retention_rules</code>)</td></tr>
+        <tr><td>Entries (drafts and published)</td><td>PostgreSQL: <code>entries</code>, body as <code>jsonb</code>, cleaned by the content guard before insert; the app role can insert and move state but never change content</td><td>Drafts 7 days if never published; published until Purge or retention</td></tr>
+        <tr><td>Current state and Next steps per person</td><td>PostgreSQL: <code>contributor_state</code>, with a version number; draft and published copies</td><td>Latest draft and latest published value only</td></tr>
+        <tr><td>Redaction findings, audit events</td><td>PostgreSQL: <code>redactions</code>, <code>audit_events</code>, copied to Log Analytics</td><td>Audit kept beyond content deletion, without the removed text</td></tr>
+        <tr><td>Signing keys, client secrets, tracker tokens</td><td>Azure Key Vault, read with managed identity</td><td>Rotated on a schedule</td></tr>
+        <tr><td>Backups</td><td>PostgreSQL point-in-time restore, geo-redundant</td><td>No longer than the Purge window, so purged text ages out</td></tr>
+        <tr><td>Identity, groups, approved AI tools</td><td>Microsoft Entra ID; the service keeps only display name and enabled flag (<code>users</code>), group-based membership, and the AI tool registry (<code>oauth_clients</code>)</td><td>People managed by IT; users are disabled or pseudonymised, never deleted</td></tr>
+        <tr><td>Code, documents, tickets</td><td>Git, SharePoint, Jira or Azure DevOps</td><td>Not stored by the service; entries link to a pinned version</td></tr>
+        <tr><td>Chat history</td><td>Each AI vendor's own systems</td><td>The vendor's retention; the reason for the approved-tool list</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Design choices behind the picture</h2>
+    <div class="notes">
+      <div><b>One database, not several</b><span class="small">Entries, Work Items and audit need joins and uniqueness rules. One PostgreSQL keeps backup, Purge and retention in one place; pgvector adds search later without a second store.</span></div>
+      <div><b>Append-only enforced by the database</b><span class="small">The application's database role can insert entries and move only their state; a trigger refuses any content change and any delete of a non-draft. Emptying purged content runs under a separate job role.</span></div>
+      <div><b>No passwords anywhere</b><span class="small">Apps reach PostgreSQL and Key Vault with managed identity and Entra authentication; users sign in through Entra via the proxy.</span></div>
+      <div><b>Fail open for users</b><span class="small">If the service is down, AI tools report that the update failed and carry on. Hooks retry the publish on the next commit.</span></div>
+    </div>
+    <p class="small mut">Azure services named here are a proposal for ADR-0013. Equivalent managed services work the same way. Companion documents: <a href="handoff-service-flow.html">end-to-end flow</a>, <a href="architecture.md">system architecture</a>, <a href="database.md">database structure</a> (full DDL in <code>db/schema.sql</code>), <a href="SRS.md">SRS</a>.</p>
+  </div>
+</section>
+
+</body>
+</html>
